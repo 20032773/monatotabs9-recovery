@@ -1,5 +1,6 @@
 import gzip
 import hashlib
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -41,11 +42,23 @@ for path in (dev/'recovery/root').rglob('*'):
     if path.is_file():
         key = path.relative_to(dev/'recovery/root').as_posix()
         assert files[key] == path.read_bytes(), key
+services = []
 for name,text in files.items():
     if name.endswith('.rc'):
         for line in text.lower().splitlines():
             if line.strip().startswith(b'service '):
-                assert not any(x in line for x in (b'keymint', b'weaver', b'gatekeeper')), (name,line)
+                services.append(line.split()[1])
+fstab = files['system/etc/recovery.fstab']
+if os.environ['VARIANT'] == 'R3b':
+    for service in (b'keymint-qti', b'gatekeeper-1-0', b'spu-daemon', b'hermesd', b'prepdecrypt', b'qseecomd'):
+        assert services.count(service) == 1, service
+    assert b'ro,noload' in files['system/bin/gts9wifi-spu-nvm.sh']
+    assert b'wrappedkey_v0' in fstab and b'/metadata/vold' in fstab
+    assert not any(n.startswith('vendor/etc/secnvm/') for n in files)
+    assert files['system/bin/prepdecrypt.sh']
+else:
+    assert b'/data ' not in fstab and b'/metadata ' not in fstab
+    assert not any(x in s for s in services for x in (b'keymint', b'weaver', b'gatekeeper', b'hermesd'))
 assert any(x.endswith('/adbd') for x in files)
 for locale in ('zh_TW', 'zh_CN'):
     assert files[f'twres/languages/{locale}.xml'], locale

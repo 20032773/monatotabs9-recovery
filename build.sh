@@ -8,7 +8,12 @@ tar xzf ../inputs.gz -C "$dev"
 sed -i '1i#include <private/android_filesystem_config.h>' bootable/recovery/partitionmanager.cpp
 python3 "$dev/battery.py" bootable/recovery/twrp.cpp
 export FOX_BUILD_DEVICE=gts9wifi FOX_VARIANT=monatotabs9-${VARIANT} ALLOW_MISSING_DEPENDENCIES=true
-export OF_SCREEN_H=2016 OF_STATUS_H=80 OF_SKIP_FBE_DECRYPTION=1
+export OF_SCREEN_H=2016 OF_STATUS_H=80
+case "$VARIANT" in
+  R3a.1) export OF_SKIP_FBE_DECRYPTION=1 ;;
+  R3b) bash "$dev/crypto.sh" ;;
+  *) exit 2 ;;
+esac
 set +e
 source build/envsetup.sh
 declare -F lunch mka || exit 1

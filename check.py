@@ -47,4 +47,8 @@ for name,text in files.items():
             if line.strip().startswith(b'service '):
                 assert not any(x in line for x in (b'keymint', b'weaver', b'gatekeeper')), (name,line)
 assert any(x.endswith('/adbd') for x in files)
+for locale in ('zh_TW', 'zh_CN'):
+    assert files[f'twres/languages/{locale}.xml'], locale
+assert any(name.startswith('twres/fonts/') and 'wqy' in name.lower() and name.endswith('.ttf')
+           for name in files), 'Missing Chinese font'
 print('C1, DTB, DTBO, 331 modules, device files and service checks passed')

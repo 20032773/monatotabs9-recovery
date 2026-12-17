@@ -51,6 +51,7 @@ jobs:
           trap 'kill "$monitor" || true' EXIT
           bash ../build.sh
       - name: Audit image
+        id: audit
         run: |
           img=fox/out/target/product/gts9wifi/recovery.img
           python3 check.py "$img"
@@ -59,6 +60,12 @@ jobs:
           cd result
           sha256sum *.img > SHA256SUMS
           cat SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure() && steps.audit.outcome == 'failure'
+        with:
+          name: failed-audit-do-not-flash
+          path: fox/out/target/product/gts9wifi/recovery.img
+          retention-days: 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: R3a-gts9wifi

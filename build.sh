@@ -18,4 +18,9 @@ set +e
 source build/envsetup.sh
 declare -F lunch mka || exit 1
 lunch twrp_gts9wifi-bp2a-eng || exit 1
-mka -j4 adbd recoveryimage || exit 1
+jobs=4
+if [[ "$VARIANT" == R3b ]]; then
+  jobs=3
+  export GOMAXPROCS=3
+fi
+mka -j"$jobs" adbd recoveryimage || exit 1

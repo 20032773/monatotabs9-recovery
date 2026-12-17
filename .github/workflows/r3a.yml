@@ -13,7 +13,7 @@ permissions:
 concurrency: gts9wifi-${{ inputs.variant }}
 jobs:
   recovery:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.variant == 'R3b' && 'ubuntu-22.04' || 'ubuntu-24.04' }}
     timeout-minutes: 220
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -53,10 +53,14 @@ jobs:
       - name: Compile recovery
         working-directory: fox
         run: |
-          (while sleep 45; do free -h; df -h .; done) &
+          (while sleep 45; do free -h; df -h .; tail -n 2 "$RUNNER_TEMP/build.log" | cut -c1-180; done) &
           monitor=$!
           trap 'kill "$monitor" || true' EXIT
-          bash ../build.sh
+          if ! nice -n 5 bash ../build.sh > "$RUNNER_TEMP/build.log" 2>&1; then
+            tail -n 130 "$RUNNER_TEMP/build.log"
+            exit 1
+          fi
+          tail -n 15 "$RUNNER_TEMP/build.log"
       - name: Audit image
         id: audit
         run: |

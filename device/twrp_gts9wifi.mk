@@ -1,0 +1,9 @@
+$(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit_only.mk)
+$(call inherit-product, $(SRC_TARGET_DIR)/product/base.mk)
+$(call inherit-product, vendor/twrp/config/common.mk)
+PRODUCT_USE_DYNAMIC_PARTITIONS := true
+PRODUCT_DEVICE := gts9wifi
+PRODUCT_NAME := twrp_gts9wifi
+PRODUCT_BRAND := samsung
+PRODUCT_MODEL := SM-X710
+PRODUCT_MANUFACTURER := samsung

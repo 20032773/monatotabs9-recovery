@@ -1,0 +1,4 @@
+/boot emmc /dev/block/by-name/boot flags=backup=1;flashimg;display="Boot"
+/init_boot emmc /dev/block/by-name/init_boot flags=backup=1;flashimg;display="Init Boot"
+/recovery emmc /dev/block/by-name/recovery flags=backup=1;flashimg;display="Recovery"
+/external_sd auto /dev/block/mmcblk1p1 /dev/block/mmcblk1 flags=storage;removable;display="Micro SD"

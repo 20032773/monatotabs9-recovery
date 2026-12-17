@@ -1,0 +1,57 @@
+name: R3a
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: gts9wifi-r3a
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 220
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Prepare hosted runner
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
+          sudo apt-get update -qq
+          sudo apt-get install -y bc bison build-essential ccache cpio flex git-lfs libelf-dev libssl-dev libxml2-utils lz4 lzop pngcrush rsync zip zlib1g-dev g++-multilib libncurses-dev imagemagick python-is-python3
+          git config --global user.name R3a
+          git config --global user.email build@example.invalid
+          git config --global http.version HTTP/1.1
+          curl -fLsS --retry 4 https://storage.googleapis.com/git-repo-downloads/repo -o "$RUNNER_TEMP/repo"
+          chmod +x "$RUNNER_TEMP/repo"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          mkdir fox result
+          df -h .
+      - name: Verify inputs
+        run: |
+          curl --retry 4 -fLsS "https://github.com/$GITHUB_REPOSITORY/releases/download/inputs-r3a/r3a-inputs.tar.gz" -o inputs.gz
+          echo 'ef9bbe9798dc843d3dd8c1c2949699fc2a6db7290222b0b617a09ae8e4f565d4  inputs.gz' | sha256sum -c -
+      - name: Sync OrangeFox
+        working-directory: fox
+        run: |
+          repo init --depth=1 -u https://gitlab.com/OrangeFox/Manifest.git -b fox_16.0
+          repo sync -c -j6 --no-clone-bundle --no-tags --retry-fetches=2 || repo sync -c -j3 --no-clone-bundle --no-tags
+          repo manifest -r -o ../result/manifest.xml
+          df -h .
+      - name: Compile recovery
+        working-directory: fox
+        run: bash ../build.sh
+      - name: Audit image
+        run: |
+          img=fox/out/target/product/gts9wifi/recovery.img
+          python3 check.py "$img"
+          fox/out/host/linux-x86/bin/avbtool info_image --image "$img"
+          cp "$img" result/R3a-gts9wifi.img
+          cd result
+          sha256sum *.img > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: R3a-gts9wifi
+          path: result
+          retention-days: 7
+      - if: always()
+        run: df -h .

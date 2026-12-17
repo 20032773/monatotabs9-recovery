@@ -35,10 +35,21 @@ jobs:
           repo init --depth=1 -u https://gitlab.com/OrangeFox/Manifest.git -b fox_16.0
           repo sync -c -j6 --no-clone-bundle --no-tags --retry-fetches=2 || repo sync -c -j3 --no-clone-bundle --no-tags
           repo manifest -r -o ../result/manifest.xml
+          # Discard only the disposable checkout's object stores after recording revisions.
+          rm -rf .repo/project-objects
+          sudo fallocate -l 12G /swap-r3a
+          sudo chmod 600 /swap-r3a
+          sudo mkswap /swap-r3a
+          sudo swapon /swap-r3a
+          free -h
           df -h .
       - name: Compile recovery
         working-directory: fox
-        run: bash ../build.sh
+        run: |
+          (while sleep 45; do free -h; df -h .; done) &
+          monitor=$!
+          trap 'kill "$monitor" || true' EXIT
+          bash ../build.sh
       - name: Audit image
         run: |
           img=fox/out/target/product/gts9wifi/recovery.img

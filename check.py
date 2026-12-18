@@ -1,6 +1,7 @@
 import gzip
 import hashlib
 import os
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -51,7 +52,10 @@ for name,text in files.items():
                 services.append(line.split()[1])
 fstab = files['system/etc/recovery.fstab']
 if crypto:
-    vbmeta = b[num(len(b)-44,8):][:num(len(b)-36,8)]
+    # AvbFooter is network byte order, unlike the Android boot image header.
+    original, offset, length = struct.unpack_from('>QQQ', b, len(b)-52)
+    assert 0 < original <= offset and length >= 256 and offset + length <= len(b)-64
+    vbmeta = b[offset:offset+length]
     assert vbmeta.startswith(b'AVB0') and b'com.android.build.recovery.fingerprint' in vbmeta
     assert b'com.android.build.boot.' not in vbmeta
     assert b'android.hidl.manager' in files['system/etc/vintf/manifest.xml']

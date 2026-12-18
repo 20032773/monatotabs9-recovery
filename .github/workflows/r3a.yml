@@ -4,7 +4,7 @@ on:
     inputs:
       variant:
         type: choice
-        options: [R3a.1, R3b]
+        options: [R3a.1, R3b.1]
         default: R3a.1
 env:
   VARIANT: ${{ inputs.variant }}
@@ -13,7 +13,7 @@ permissions:
 concurrency: gts9wifi-${{ inputs.variant }}
 jobs:
   recovery:
-    runs-on: ${{ inputs.variant == 'R3b' && 'ubuntu-22.04' || 'ubuntu-24.04' }}
+    runs-on: ${{ inputs.variant == 'R3b.1' && 'ubuntu-22.04' || 'ubuntu-24.04' }}
     timeout-minutes: 220
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -67,6 +67,7 @@ jobs:
           img=fox/out/target/product/gts9wifi/recovery.img
           python3 check.py "$img"
           fox/out/host/linux-x86/bin/avbtool info_image --image "$img"
+          fox/out/host/linux-x86/bin/avbtool verify_image --image "$img"
           cp "$img" "result/$VARIANT-gts9wifi.img"
           cd result
           sha256sum *.img > SHA256SUMS

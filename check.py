@@ -37,7 +37,8 @@ while True:
     i = (i+110+n+3) & ~3
     files[name] = data[i:i+size]
     i = (i+size+3) & ~3
-assert sum(x.endswith('.ko') for x in files) == 331
+crypto = os.environ['VARIANT'] == 'R3b.1'
+assert sum(x.endswith('.ko') for x in files) == 331 + int(crypto)
 for path in (dev/'recovery/root').rglob('*'):
     if path.is_file():
         key = path.relative_to(dev/'recovery/root').as_posix()
@@ -49,7 +50,14 @@ for name,text in files.items():
             if line.strip().startswith(b'service '):
                 services.append(line.split()[1])
 fstab = files['system/etc/recovery.fstab']
-if os.environ['VARIANT'] == 'R3b':
+if crypto:
+    vbmeta = b[num(len(b)-44,8):][:num(len(b)-36,8)]
+    assert vbmeta.startswith(b'AVB0') and b'com.android.build.recovery.fingerprint' in vbmeta
+    assert b'com.android.build.boot.' not in vbmeta
+    assert b'android.hidl.manager' in files['system/etc/vintf/manifest.xml']
+    assert b'SCHED_SP_BACKGROUND' in files['system/etc/task_profiles.json']
+    for name in ('modules.load', 'modules.load.recovery'):
+        assert files['lib/modules/'+name].splitlines().count(b'smcinvoke_dlkm') == 1
     for service in (b'keymint-qti', b'gatekeeper-1-0', b'spu-daemon', b'hermesd', b'prepdecrypt', b'qseecomd'):
         assert services.count(service) == 1, service
     assert b'ro,noload' in files['system/bin/gts9wifi-spu-nvm.sh']
@@ -64,4 +72,4 @@ for locale in ('zh_TW', 'zh_CN'):
     assert files[f'twres/languages/{locale}.xml'], locale
 assert any(name.startswith('twres/fonts/') and 'wqy' in name.lower() and name.endswith('.ttf')
            for name in files), 'Missing Chinese font'
-print('C1, DTB, DTBO, 331 modules, device files and service checks passed')
+print('C1, DTB, DTBO, modules, device files and service checks passed for', os.environ['VARIANT'])
